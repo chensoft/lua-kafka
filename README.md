@@ -78,3 +78,21 @@ lua-kafka is released under the MIT License. See the LICENSE file for more infor
 ## Contact
 
 You can contact me by email: admin@chensoft.com.
+
+### Retaining failed messages
+
+`producer:produce(topic, payload [, tag])` accepts an optional tag string. When librdkafka
+reports a delivery failure (for example the broker was unreachable for longer than
+`message.timeout.ms`) the message is retained, up to 20000 per producer, until the caller takes it:
+
+```lua
+p:produce("topic", payload, "record-123")
+p:flush(10000)                        -- or p:poll(0) periodically
+for _, m in ipairs(p:failed_messages()) do
+  -- m.topic, m.err, and m.tag (tagged message) or m.payload (untagged message)
+end
+p:failed_overflow()                   -- failures dropped because the list was full; resets
+```
+
+`failed_messages([max])` removes what it returns. `delivery_failures()` keeps counting every
+failure, retained or not. Poll or flush regularly: delivery reports are only processed then.
