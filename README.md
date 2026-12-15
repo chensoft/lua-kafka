@@ -96,3 +96,15 @@ p:failed_overflow()                   -- failures dropped because the list was f
 
 `failed_messages([max])` removes what it returns. `delivery_failures()` keeps counting every
 failure, retained or not. Poll or flush regularly: delivery reports are only processed then.
+
+`close()` (and garbage collection) discards whatever is still queued or in flight. To keep those
+messages, call `purge()` first: it fails them at once and serves their delivery reports, so they
+are retained and counted like any other failure (a message purged in flight may still have been
+delivered):
+
+```lua
+p:flush(1000)
+p:purge()
+local failed = p:failed_messages()
+p:close()
+```

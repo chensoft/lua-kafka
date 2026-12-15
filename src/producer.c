@@ -206,6 +206,17 @@ static int l_producer_failed_overflow(lua_State *L)
     return 1;
 }
 
+// fails every message still queued or in flight now and serves their delivery reports,
+// so they are retained by failed_messages() instead of being lost when the producer is closed
+static int l_producer_purge(lua_State *L)
+{
+    rd_kafka_t *rk = l_producer_retrieve(L);
+    rd_kafka_resp_err_t err = rd_kafka_purge(rk, RD_KAFKA_PURGE_F_QUEUE | RD_KAFKA_PURGE_F_INFLIGHT);
+    if (err == RD_KAFKA_RESP_ERR_NO_ERROR)
+        rd_kafka_poll(rk, 0);
+    return l_kafka_check(L, err);
+}
+
 static int l_producer_destroy(lua_State *L)
 {
     rd_kafka_t **rk = luaL_checkudata(L, 1, "kafka.producer");
@@ -235,6 +246,7 @@ static const struct luaL_Reg funcs[] = {
         {"delivery_failures", l_producer_delivery_failures},
         {"failed_messages", l_producer_failed_messages},
         {"failed_overflow", l_producer_failed_overflow},
+        {"purge", l_producer_purge},
         {"close", l_producer_destroy},
         {NULL, NULL}
 };

@@ -69,5 +69,18 @@ do
   check("F-4a: closed", true, "")
 end
 
+print("== F-5: purge() fails queued messages at once, so they are retained before close()")
+do
+  local p = producer({["message.timeout.ms"] = "60000"})
+  for i = 1, 50 do assert(p:produce("tt", "x", "t" .. i)) end
+  p:flush(200)
+  check("F-5a: nothing has failed yet", #p:failed_messages() == 0, "")
+  check("F-5b: purge() succeeds", p:purge() == true, "")
+  local failed = p:failed_messages()
+  check("F-5c: all 50 are retained with their tags", #failed == 50 and failed[1].tag ~= nil, #failed)
+  check("F-5d: all 50 are counted", p:delivery_failures() == 50, "")
+  p:close()
+end
+
 print(string.format("Results: %d passed, %d failed", PASS, FAIL))
 os.exit(FAIL == 0 and 0 or 1)
